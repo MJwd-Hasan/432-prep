@@ -100,20 +100,6 @@ H0 %>%
 
 ## Survfit
 
-remotes::install_github("lbraglia/suanselete3")
-
-library(suanselete3)
-
-addicts \<- addicts %\>%
-
-mutate(time = survt, prison = factor(prison))
-
-str(addicts)
-
-km_addict \<- survfit(Surv(time , status) \~ prison, data = addicts)
-
-tidy(km_addict)
-
 ```{r warning = F, message = F}
 #remotes::install_github("lbraglia/suanselete3")
 library(suanselete3)
@@ -138,6 +124,8 @@ tidy(km_addict) %>%
   
 ```
 
+## Frequency Table
+
 ```{r}
 # practice
 # head(veteran)
@@ -147,4 +135,35 @@ veteran %>%
   group_by(trt) %>%
   count(trt, celltype) %>%
   mutate(p = n/sum(n))
+```
+
+## Compare two population
+
+```{r}
+test_st <- survdiff(Surv(time, status)~ clinic, data = addicts)
+test_st
+```
+
+Clinic is highly associated with the survival time and patients of clinic=2 have higher probability of survival.
+
+## Global Test
+
+```{r}
+addicts <- addicts %>%
+  mutate(clinic_1 = factor(if_else(clinic ==1, 1, 0)))
+addict_m0 <- coxph(Surv(time, status) ~ clinic + prison + dose, data = addicts)
+tidy(addict_m0, exponentiate = T, conf.int = T)
+```
+
+```{r}
+PH_Test <- cox.zph(addict_m0)
+PH_Test
+```
+
+A significant global test may violate the assumptions of proportional hazards model.
+
+Covariate-specific p-values indicate which covariate we need to examine for checking proportional hazard assumption.
+
+```{r}
+plot(PH_Test)
 ```
