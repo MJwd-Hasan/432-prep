@@ -1,9 +1,21 @@
 ---
 title: "432-inc2-prep"
+subtitle: "Survival Analysis · R Notes · Exam Preparation"
 author: "Mohammad Jawad Hasan"
 format:
   html:
+    theme: darkly
+    css: styles.css
     embed-resources: true
+    toc: true
+    toc-title: "On this page"
+    toc-depth: 3
+    toc-location: left
+    code-copy: true
+    code-fold: show
+    smooth-scroll: true
+    anchor-sections: true
+    highlight-style: github-dark
 output-file: index.html
 editor: visual
 ---
