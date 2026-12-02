@@ -1,7 +1,10 @@
 ---
 title: "432-inc2-prep"
 author: "Mohammad Jawad Hasan"
-format: html
+format:
+  html:
+    embed-resources: true
+output-file: index.html
 editor: visual
 ---
 
