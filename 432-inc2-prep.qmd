@@ -15,7 +15,7 @@ library(tidyverse)
 library(broom)
 library(survival)
 library(ggplot2)
-remotes::install_version("rDNAse", version = "1.1-1")
+#remotes::install_version("rDNAse", version = "1.1-1")
 library(dplyr)
 ```
 
@@ -103,7 +103,7 @@ km_addict \<- survfit(Surv(time , status) \~ prison, data = addicts)
 tidy(km_addict)
 
 ```{r warning = F, message = F}
-remotes::install_github("lbraglia/suanselete3")
+#remotes::install_github("lbraglia/suanselete3")
 library(suanselete3)
 ```
 
