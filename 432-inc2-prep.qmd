@@ -57,7 +57,7 @@ basic_model2 <- coxph(Surv(time, delta) ~ x, data = data2)
 tidy(basic_model2, exponentiate = F, conf.int = T)
 ```
 
-## rhDNAse
+## Stratified CoxPH
 
 ```{r}
 tab1_4 <- as_tibble(rhDNase) %>%
@@ -111,6 +111,7 @@ addicts <- addicts %>%
 str(addicts)
 km_addict <- survfit(Surv(time , status) ~ prison, data = addicts %>%
                        mutate(prison = relevel(prison, ref = "1")))
+
 tidy(km_addict) %>%
   ggplot() +
   geom_step(aes(x = time, y = estimate, color = strata)) +
@@ -149,9 +150,13 @@ Clinic is highly associated with the survival time and patients of clinic=2 have
 ## Global Test
 
 ```{r}
+
+
 addicts <- addicts %>%
   mutate(clinic_1 = factor(if_else(clinic ==1, 1, 0)))
-addict_m0 <- coxph(Surv(time, status) ~ clinic + prison + dose, data = addicts)
+
+
+addict_m0 <- coxph(Surv(time, status) ~ clinic_1 + prison + dose, data = addicts)
 tidy(addict_m0, exponentiate = T, conf.int = T)
 ```
 
@@ -166,4 +171,41 @@ Covariate-specific p-values indicate which covariate we need to examine for chec
 
 ```{r}
 plot(PH_Test)
+```
+
+## Extended CoxPH Model
+
+```{r}
+
+# splitting the dataset in half before and after 365
+addicts_time <- addicts %>%
+  mutate(before = if_else(time <= 365, 1, 0))
+
+
+tdep_1 <- addicts_time %>%
+  filter(before == 1)
+
+tdep_2 <- addicts_time %>%
+  filter(before == 0)
+
+
+# checking the frequency table
+addicts_time %>%
+  filter(status == 1) %>%
+  group_by(before) %>%
+  count(prison) %>%
+  mutate(p = n/sum(n))
+
+
+# using survSplit for splitting the data
+splitted_data <- survSplit(Surv(time, status) ~ clinic_1, data = addicts_time,
+                           episode = "period", start = 'tstart', cut = 365) %>%
+  # indicators for the first year and afterwards
+  mutate(gt1 = if_else(period == 1, 1, 0),
+         gt2 = 1 - gt1)
+
+# fit regular coxph
+extendfit <- coxph(Surv(tstart, time, status)~clinic_1:gt1+clinic_1:gt2,
+                   data = splitted_data)
+tidy(extendfit)
 ```
