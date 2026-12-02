@@ -1,0 +1,135 @@
+---
+title: "432-inc2-prep"
+author: "Mohammad Jawad Hasan"
+format: html
+editor: visual
+---
+
+## Import libraries
+
+```{r warning = F, message = F}
+library(tidyverse)
+library(broom)
+library(survival)
+library(ggplot2)
+remotes::install_version("rDNAse", version = "1.1-1")
+library(dplyr)
+```
+
+## Cox-PH Models
+
+```{r}
+data <- tibble(
+  time = c(3, 5, 8, 4, 10),
+  d = c(1, 1, 1, 0, 1),
+  x = c(1, 0, 1, 1, 0)
+)
+
+basic_model <- coxph(Surv(time, d)~x, data = data)
+tidy(basic_model, exponentiate = T, conf.int = T)
+
+#names(basic_model) # can use this one 
+```
+
+```{r}
+data2 <- tibble(
+  time = c(2, 3, 4, 5, 9),
+  delta = c(1, 0, 1, 0, 1),
+  x = c(1, 1, 1, 0, 1)
+)
+
+basic_model2 <- coxph(Surv(time, delta) ~ x, data = data2)
+tidy(basic_model2, exponentiate = F, conf.int = T)
+```
+
+## rhDNAse
+
+```{r}
+tab1_4 <- as_tibble(rhDNase) %>%
+  filter(is.na(ivstart) | ivstart > 0) %>%
+  mutate(
+    time0 = as.numeric(end.dt - entry.dt),
+    status = as.numeric(!is.na(ivstart)),
+    time = if_else(status == 1, ivstart, time0),
+    fevm = fev - mean(fev)
+  ) %>%
+  group_by(id) %>%
+  mutate(visit = n()) %>%
+  ungroup()
+
+mod1 <- coxph(Surv(time, status) ~ strata(trt) + fev, data = tab1_4)
+tidy(mod1, exponentiate = T, conf.int = T)
+```
+
+```{r}
+H0 <- basehaz(mod1, centered = TRUE) %>%
+  as_tibble() %>%
+  mutate(
+    surv = exp(-hazard),
+    trt = factor(strata, labels = c("Placebo", "rhDNase"))
+  )
+
+
+H0 %>%
+  ggplot() + 
+  geom_step(aes(time, surv, color = trt)) + 
+  labs(title = "Baseline Survival Function") +
+  theme_bw()
+
+H0 %>%
+  ggplot() + 
+  geom_step(aes(time, hazard, color = trt)) + 
+  labs(title = "Baseline Cumulative Hazard") +
+  theme_bw()
+```
+
+## Survfit
+
+remotes::install_github("lbraglia/suanselete3")
+
+library(suanselete3)
+
+addicts \<- addicts %\>%
+
+mutate(time = survt, prison = factor(prison))
+
+str(addicts)
+
+km_addict \<- survfit(Surv(time , status) \~ prison, data = addicts)
+
+tidy(km_addict)
+
+```{r warning = F, message = F}
+remotes::install_github("lbraglia/suanselete3")
+library(suanselete3)
+```
+
+```{r}
+addicts <- addicts %>%
+  mutate(time = survt, prison = factor(prison))
+str(addicts)
+km_addict <- survfit(Surv(time , status) ~ prison, data = addicts %>%
+                       mutate(prison = relevel(prison, ref = "1")))
+tidy(km_addict) %>%
+  ggplot() +
+  geom_step(aes(x = time, y = estimate, color = strata)) +
+  labs(
+    title = "Kaplan-Meier Survival Curves by Prison Record",
+    x = "Time",
+    y = "Survival Probability",
+    color = "Prison"
+  ) +
+  theme_bw()
+  
+```
+
+```{r}
+# practice
+# head(veteran)
+# head(aml)
+
+veteran %>%
+  group_by(trt) %>%
+  count(trt, celltype) %>%
+  mutate(p = n/sum(n))
+```
